@@ -1,5 +1,9 @@
 # Release Notes
 
+## Version 3.0.2
+
+Version bump and some enhancements in `plyapci` and `plyapdi`. 
+
 ## Version 3.0.1
 
 Fix `safemin` for generic real data types. 

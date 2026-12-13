@@ -163,14 +163,14 @@ function plyapci(A::AbstractMatrix, E::Union{AbstractMatrix,UniformScaling{Bool}
     nrmZ = 0
     
     if ismissing(shifts) 
-       p = zeros(0)
+       p = zeros(T2,0)
        i = 1
        while isempty(p)
              p = projection_shifts(AA, EE, U, AA*U, zeros(T2,0); nshifts)   
              if isempty(p)
                  if i < 5
                     @warn "Could not compute initial projection shifts. Going to retry with random right hand side"
-                    U = rand(size(U)...)
+                    U = rand(T2,size(U)...)
                  else
                     error("Could not compute initial projection shifts")
                  end
@@ -203,7 +203,7 @@ function plyapci(A::AbstractMatrix, E::Union{AbstractMatrix,UniformScaling{Bool}
        res = zeros(T2,0) 
        rc = zeros(T2,0)
     end
-    psave = complex(zeros(maxiter))
+    psave = complex(zeros(T2,maxiter))
     
     # start iteration
     jZ = 0
@@ -241,12 +241,12 @@ function plyapci(A::AbstractMatrix, E::Union{AbstractMatrix,UniformScaling{Bool}
         end
         # perform the actual step computations, i. e. shifted solve
         #V = adj ? (A.parent + pc'*(withE ? E.parent : I))'\W : (A + pc*E)\W
+        # TO DO: This step generally doesn't work for non-BlasFloat data, excepting occasionally for Hermitian matrices
         if adjA && adjE
             V = (AA.parent + pc'*EE.parent)'\W 
         else
             V = (AA + pc*EE)\W 
         end
-
         if isreal(pc) 
             pc2 = 2*pc
             # update the factor
@@ -353,7 +353,7 @@ function projection_shifts(A, E, V, W, p_old; nshifts = 6)
     # This function is based on the MATLAB function mess_projection_shifts.m, which is
     # part of the M - M.E.S.S. project  (http://www.mpi-magdeburg.mpg.de/projects/mess).
     # Authors: Jens Saak, Martin Koehler, Peter Benner and others.
-        
+     
     withE = (E != I)
           
     L = length(p_old)
@@ -384,7 +384,7 @@ function projection_shifts(A, E, V, W, p_old; nshifts = 6)
                 rpc = real(p_old[h])
                 T[h, h] = rpc
                 if !isempty(is)
-                    T[h, is] = 2 * rpc * ones(1, length(is))
+                    T[h, is] = 2 * rpc * ones(T1, 1, length(is))
                 end
                 D = cat(D, sqrt(-2 * rpc), dims=Val((1,2)))
                 h = h + 1;
@@ -395,7 +395,7 @@ function projection_shifts(A, E, V, W, p_old; nshifts = 6)
                 T[h:h + 1, h:h + 1] = [3*rpc -ipc
                                        ipc*(1 + 4 * β^2) -rpc]
                 if !isempty(is)
-                    T[h:h +  1, is] = [4*rpc; 4*rpc*β] * ones(1, length(is))
+                    T[h:h +  1, is] = [4*rpc; 4*rpc*β] * ones(T1, 1, length(is))
                 end
                 D = cat(D, 2*sqrt(-rpc)*[1  0; β sqrt(1 + β^2)], dims=Val((1,2)))
                 h = h + 2;
@@ -589,14 +589,14 @@ function plyapdi(A::AbstractMatrix, E::Union{AbstractMatrix,UniformScaling{Bool}
     withE && (temp = similar(W))
     
     if ismissing(shifts) 
-       p = zeros(0)
+       p = zeros(T2,0)
        i = 1
        while isempty(p)
              p = projection_shiftsd(AA, EE, U; nshifts)   
              if isempty(p)
                  if i < 5
                     @warn "Could not compute initial projection shifts. Going to retry with random right hand side"
-                    U = rand(size(U)...)
+                    U = rand(T2,size(U)...)
                  else
                     error("Could not compute initial projection shifts")
                  end
@@ -629,7 +629,7 @@ function plyapdi(A::AbstractMatrix, E::Union{AbstractMatrix,UniformScaling{Bool}
        res = zeros(T2,0) 
        rc = zeros(T2,0)
     end
-    psave = complex(zeros(maxiter))
+    psave = complex(zeros(T2,maxiter))
     
     # start iteration
     jZ = 0
@@ -1285,7 +1285,6 @@ function cgls!(x, WS, A, b; shift = 0, abstol = 0, reltol = 1e-6, maxiter = max(
         
         # Output
         resNE = norms / norms0; 
-        #@show k, resNE
         isnan(resNE) && (resNE = zero(norms))
  
     end # while
